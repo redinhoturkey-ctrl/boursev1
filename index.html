@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f0efe9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Portfolio" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Portfolio Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f0efe9;
+      --surface: #faf9f6;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.08);
+      --border-strong: rgba(0,0,0,0.13);
+      --accent: #2563eb;
+      --accent2: #7c3aed;
+      --profit: #16a34a;
+      --profit-light: #f0fdf4;
+      --loss: #dc2626;
+      --loss-light: #fef2f2;
+      --text: #1a1a18;
+      --text2: #3d3d38;
+      --muted: #8a8880;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+      --shadow-lg: 0 8px 24px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.05);
+      --safe-top: env(safe-area-inset-top, 44px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      background: #f0efe9 !important;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      background: #f0efe9;
+    }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(240,239,233,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(var(--safe-top) + 6px) 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text);
+    }
+
+    .topbar-title span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .topbar-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-top: 1px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px;
+      background: #f0efe9;
+      position: sticky;
+      top: calc(var(--safe-top) + 54px);
+      z-index: 90;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      letter-spacing: 0.01em;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* ── VIEWS ── */
+    .view { display: none; padding: 16px; padding-bottom: calc(var(--safe-bottom) + 24px); }
+    .view.active { display: block; }
+
+    /* ── HERO CARD ── */
+    .hero-card {
+      background: var(--text);
+      border-radius: 22px;
+      padding: 24px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 220px; height: 220px;
+      background: radial-gradient(circle, rgba(37,99,235,0.28) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero-card::after {
+      content: '';
+      position: absolute;
+      bottom: -60px; left: -40px;
+      width: 180px; height: 180px;
+      background: radial-gradient(circle, rgba(124,58,237,0.20) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 6px;
+    }
+
+    .hero-date {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 16px;
+    }
+
+    .hero-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .hero-amount {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      color: #fff;
+      flex-shrink: 1;
+      min-width: 0;
+    }
+
+    .hero-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hero-pct.positive { background: rgba(22,163,74,0.25); color: #4ade80; }
+    .hero-pct.negative { background: rgba(220,38,38,0.25); color: #f87171; }
+    .hero-pct.neutral  { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.4);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: #fff;
+    }
+
+    /* ── CHART CARD ── */
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text2);
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      color: var(--muted);
+    }
+
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .chart-wrap { position: relative; height: 200px; }
+
+    /* ── HISTORY ── */
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .history-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .history-item::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 3px 0 0 3px;
+    }
+
+    .history-item.pos::before { background: var(--profit); }
+    .history-item.neg::before { background: var(--loss); }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .history-date {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .history-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+
+    .history-badge.pos { background: var(--profit-light); color: var(--profit); }
+    .history-badge.neg { background: var(--loss-light); color: var(--loss); }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .history-field-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .history-field-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .history-field-value.profit { color: var(--profit); }
+    .history-field-value.loss { color: var(--loss); }
+
+    .btn-delete {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 15px;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .btn-delete:active { color: var(--loss); background: var(--loss-light); }
+
+    /* ── FORM ── */
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: var(--text);
+      margin-bottom: 22px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: #f0efe9;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 13px 16px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+      -webkit-appearance: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .form-input::placeholder { color: var(--muted); opacity: 0.5; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      background: var(--text);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.01em;
+      transition: transform 0.15s, box-shadow 0.15s;
+      margin-top: 8px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-submit:active { transform: scale(0.97); box-shadow: var(--shadow-sm); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 20px);
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--text);
+      color: #fff;
+      border-radius: 12px;
+      padding: 11px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+      box-shadow: var(--shadow-lg);
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.success { background: var(--profit); }
+    #toast.error { background: var(--loss); }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26,26,24,0.35);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal-sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 28px 24px calc(var(--safe-bottom) + 24px);
+      width: 100%;
+      max-width: 430px;
+      animation: slideUp 0.28s cubic-bezier(0.34,1.56,0.64,1) both;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.10);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 7px; }
+    .modal-desc { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.5; }
+    .modal-buttons { display: flex; gap: 10px; }
+
+    .btn-cancel {
+      flex: 1; padding: 13px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px; background: none;
+      color: var(--text2); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+
+    .btn-confirm-del {
+      flex: 1; padding: 13px; border-radius: 12px;
+      background: var(--loss-light); color: var(--loss);
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+      font-weight: 700; cursor: pointer;
+      border: 1.5px solid rgba(220,38,38,0.15);
+    }
+
+    /* ── EMPTY ── */
+    .no-entries {
+      text-align: center; padding: 48px 24px;
+      color: var(--muted); font-size: 14px; line-height: 1.7;
+    }
+
+    ::-webkit-scrollbar { width: 0; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .view.active > * { animation: fadeUp 0.3s ease both; }
+    .view.active > *:nth-child(2) { animation-delay: 0.05s; }
+    .view.active > *:nth-child(3) { animation-delay: 0.1s; }
+  </style>
+
+</head>
+<body>
+<div id="app">
+
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">📈 <span>Portfolio</span></div>
+      <div class="topbar-sub" id="topbar-date"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showView('dashboard')">Tableau de bord</button>
+    <button class="tab" onclick="showView('history')">Historique</button>
+    <button class="tab" onclick="showView('add')">+ Saisie</button>
+  </div>
+
+  <!-- DASHBOARD -->
+
+  <div id="view-dashboard" class="view active">
+    <div class="hero-card">
+      <div class="hero-label">Bénéfice actuel</div>
+      <div class="hero-date" id="hero-last-date">Aucune saisie</div>
+      <div class="hero-row">
+        <div class="hero-amount" id="hero-profit">—</div>
+        <div class="hero-pct neutral" id="hero-pct">—%</div>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="stat-label">Investi</div>
+          <div class="stat-value" id="hero-invested">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Portefeuille</div>
+          <div class="stat-value" id="hero-portfolio">—</div>
+        </div>
+      </div>
+    </div>
+
+```
+<div class="chart-card">
+  <div class="chart-header">
+    <div class="chart-title">Évolution</div>
+    <div class="legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#2563eb"></div>Investi
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#7c3aed"></div>Portefeuille
+      </div>
+    </div>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="mainChart"></canvas>
+  </div>
+</div>
+```
+
+  </div>
+
+  <!-- HISTORY -->
+
+  <div id="view-history" class="view">
+    <div class="history-list" id="history-list">
+      <div class="no-entries">Aucune saisie pour l'instant.<br>Ajoutez votre première entrée !</div>
+    </div>
+  </div>
+
+  <!-- ADD -->
+
+  <div id="view-add" class="view">
+    <div class="form-card">
+      <div class="form-title">Nouvelle saisie</div>
+      <div class="form-group">
+        <label class="form-label" for="input-date">Date de la saisie</label>
+        <input class="form-input" type="date" id="input-date" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-invested">Montant investi (€)</label>
+        <input class="form-input" type="number" id="input-invested" placeholder="Ex : 5 000" min="0" step="0.01" inputmode="decimal" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-portfolio">Montant du portefeuille (€)</label>
+        <input class="form-input" type="number" id="input-portfolio" placeholder="Ex : 5 840" min="0" step="0.01" inputmode="decimal" />
+      </div>
+      <button class="btn-submit" onclick="saveEntry()">Enregistrer la saisie</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal-sheet">
+    <div class="modal-title">Supprimer cette saisie ?</div>
+    <div class="modal-desc">Cette action est irréversible. La saisie sera définitivement supprimée.</div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'portfolio_entries_v1';
+let entries = [], deleteTargetId = null, chart = null;
+
+function loadData() {
+  try { entries = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch { entries = []; }
+}
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+
+function fmtDate(str) {
+  if (!str) return '';
+  const [y, m, d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+function fmtMoney(n) {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(n);
+}
+function fmtPct(n) { return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`; }
+function calcBenefit(inv, port) { return port - inv; }
+function calcPct(inv, port) { return inv === 0 ? 0 : ((port - inv) / inv) * 100; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelectorAll('.tab')[{ dashboard: 0, history: 1, add: 2 }[name]].classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'history') renderHistory();
+}
+
+function renderDashboard() {
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const last = sorted[sorted.length - 1];
+
+  if (!last) {
+    document.getElementById('hero-last-date').textContent = 'Aucune saisie';
+    document.getElementById('hero-profit').textContent = '—';
+    document.getElementById('hero-pct').textContent = '—%';
+    document.getElementById('hero-pct').className = 'hero-pct neutral';
+    document.getElementById('hero-invested').textContent = '—';
+    document.getElementById('hero-portfolio').textContent = '—';
+  } else {
+    const benefit = calcBenefit(last.invested, last.portfolio);
+    const pct = calcPct(last.invested, last.portfolio);
+    const pos = benefit >= 0;
+    document.getElementById('hero-last-date').textContent = 'Dernière saisie : ' + fmtDate(last.date);
+    document.getElementById('hero-profit').textContent = fmtMoney(benefit);
+    document.getElementById('hero-pct').textContent = fmtPct(pct);
+    document.getElementById('hero-pct').className = 'hero-pct ' + (pos ? 'positive' : 'negative');
+    document.getElementById('hero-invested').textContent = fmtMoney(last.invested);
+    document.getElementById('hero-portfolio').textContent = fmtMoney(last.portfolio);
+  }
+  renderChart(sorted);
+}
+
+function renderChart(sorted) {
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (chart) chart.destroy();
+  if (!sorted.length) return;
+
+  const gradBlue = ctx.createLinearGradient(0, 0, 0, 200);
+  gradBlue.addColorStop(0, 'rgba(37,99,235,0.15)');
+  gradBlue.addColorStop(1, 'rgba(37,99,235,0)');
+
+  const gradPurple = ctx.createLinearGradient(0, 0, 0, 200);
+  gradPurple.addColorStop(0, 'rgba(124,58,237,0.15)');
+  gradPurple.addColorStop(1, 'rgba(124,58,237,0)');
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sorted.map(e => fmtDate(e.date)),
+      datasets: [
+        {
+          label: 'Investi', data: sorted.map(e => e.invested),
+          borderColor: '#2563eb', backgroundColor: gradBlue, borderWidth: 2.5,
+          pointBackgroundColor: '#2563eb', pointBorderColor: '#fff', pointBorderWidth: 2,
+          pointRadius: sorted.length > 10 ? 2 : 5, pointHoverRadius: 7, tension: 0.4, fill: true,
+        },
+        {
+          label: 'Portefeuille', data: sorted.map(e => e.portfolio),
+          borderColor: '#7c3aed', backgroundColor: gradPurple, borderWidth: 2.5,
+          pointBackgroundColor: '#7c3aed', pointBorderColor: '#fff', pointBorderWidth: 2,
+          pointRadius: sorted.length > 10 ? 2 : 5, pointHoverRadius: 7, tension: 0.4, fill: true,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1a18', borderColor: 'rgba(0,0,0,0.1)', borderWidth: 1,
+          titleColor: '#8a8880', bodyColor: '#f0efe9', padding: 12, cornerRadius: 10,
+          callbacks: { label: ctx => ` ${ctx.dataset.label} : ${fmtMoney(ctx.raw)}` }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          ticks: { color: '#8a8880', font: { family: 'DM Mono', size: 9 }, maxRotation: 30, maxTicksLimit: 6 },
+          border: { display: false }
+        },
+        y: {
+          min: 0,
+          grid: { color: 'rgba(0,0,0,0.05)' },
+          ticks: {
+            color: '#8a8880', font: { family: 'DM Mono', size: 9 },
+            callback: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k€' : v + '€'
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+}
+
+function renderHistory() {
+  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  const list = document.getElementById('history-list');
+  if (!sorted.length) {
+    list.innerHTML = '<div class="no-entries">Aucune saisie pour l\'instant.<br>Ajoutez votre première entrée !</div>';
+    return;
+  }
+  list.innerHTML = sorted.map(e => {
+    const benefit = calcBenefit(e.invested, e.portfolio);
+    const pct = calcPct(e.invested, e.portfolio);
+    const pos = benefit >= 0, cls = pos ? 'pos' : 'neg';
+    return `
+      <div class="history-item ${cls}">
+        <div class="history-top">
+          <div class="history-date">📅 ${fmtDate(e.date)}</div>
+          <div class="history-badge ${cls}">${fmtPct(pct)}</div>
+        </div>
+        <div class="history-grid">
+          <div class="history-field">
+            <div class="history-field-label">Investi</div>
+            <div class="history-field-value">${fmtMoney(e.invested)}</div>
+          </div>
+          <div class="history-field">
+            <div class="history-field-label">Portefeuille</div>
+            <div class="history-field-value">${fmtMoney(e.portfolio)}</div>
+          </div>
+          <div class="history-field">
+            <div class="history-field-label">Bénéfice</div>
+            <div class="history-field-value ${pos ? 'profit' : 'loss'}">${fmtMoney(benefit)}</div>
+          </div>
+        </div>
+        <button class="btn-delete" onclick="askDelete('${e.id}')" title="Supprimer">🗑</button>
+      </div>`;
+  }).join('');
+}
+
+function saveEntry() {
+  const date = document.getElementById('input-date').value;
+  const invested = parseFloat(document.getElementById('input-invested').value);
+  const portfolio = parseFloat(document.getElementById('input-portfolio').value);
+  if (!date) { showToast('Veuillez choisir une date', 'error'); return; }
+  if (isNaN(invested) || invested < 0) { showToast('Montant investi invalide', 'error'); return; }
+  if (isNaN(portfolio) || portfolio < 0) { showToast('Montant portefeuille invalide', 'error'); return; }
+  entries.push({ id: uid(), date, invested, portfolio });
+  saveData();
+  document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('input-invested').value = '';
+  document.getElementById('input-portfolio').value = '';
+  showToast('✅ Saisie enregistrée !', 'success');
+  setTimeout(() => showView('dashboard'), 600);
+}
+
+function askDelete(id) { deleteTargetId = id; document.getElementById('delete-modal').classList.add('open'); }
+function closeModal() { deleteTargetId = null; document.getElementById('delete-modal').classList.remove('open'); }
+function confirmDelete() {
+  if (!deleteTargetId) return;
+  entries = entries.filter(e => e.id !== deleteTargetId);
+  saveData(); closeModal(); renderHistory();
+  showToast('Saisie supprimée', 'error');
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  setTimeout(() => { t.className = ''; }, 2800);
+}
+
+function init() {
+  loadData();
+  const now = new Date();
+  document.getElementById('topbar-date').textContent =
+    now.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  document.getElementById('input-date').value = now.toISOString().split('T')[0];
+  renderDashboard();
+  document.getElementById('delete-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+init();
+</script>
+
+</body>
+</html>
